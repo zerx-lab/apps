@@ -1,0 +1,17 @@
+{
+  "clockFloor" : 1797336244,
+  "deviceKeyRequired" : false,
+  "failedAttempts" : 0,
+  "helperAnsweredAt" : 819029342.7315199,
+  "helperLeaseToken" : "ks1.k1.eyJ0eXAiOiJsZWFzZSIsImFwcCI6Im1hY3Zpc29yIiwia2luZCI6InRyaWFsIiwic3ViIjoiNzljM2IwOTQtMDA0ZS00N2YzLTlhOTUtZmNiMDAyYjg2M2I4IiwiZGlkIjoiMDRmYjJkODktOWY0MC00NDJiLTgzNmQtNmQ5ZmFkZGZkZDc4IiwiZnAiOiJlMjg3YjcxYzYwNjYxNjFhZTAyZmJiNGRjOTdjN2VlNDhkNDE1ODc2N2ExZDVkNDQ2ZGM4MmU0Y2NjNjYzOWM5IiwiZGsiOiJlMjY3MDE3MmNiZGRlYzlkMGM3YTlmYTYwOWYwNjBmZTk0NGViNzc0MWY4ZmQzODliMjdkODE4YzkyNjc5NzEyIiwidGllciI6InRyaWFsIiwiZW50IjpbXSwibWFqIjpudWxsLCJpYXQiOjE3OTczMzY1NDMsImV4cCI6MTc5OTkyODI0MywicmZhIjoxNzk3NDIyOTQzLCJsZXhwIjoxNzk5OTI4MjQzLCJub25jZSI6IkMwQjY2NTE3QTZDNzQ1NzNCRTA0NTA1QzU1RERCODZBIn0.-FZ3kqfvI3rJ5Y59DoNbS9jzmuSFrdi6-yUuwQO-8s8PHDO99RD9VOOvFVWpn9octbwPP9dFFI2F8nikAHcJDA",
+  "highWater" : 1797336542.73152,
+  "observation" : {
+    "boot" : "D4410B2B-BABE-4D47-B1C1-9D1B9280E1AF",
+    "continuous" : 648053568423000,
+    "time" : 1797336542.73152
+  },
+  "pendingRelease" : [
+
+  ],
+  "schemaVersion" : 1
+}
