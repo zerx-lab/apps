@@ -27,6 +27,7 @@
 | [MacVisor/](MacVisor/) | MacVisor | `27.2.2` | `VERIFIED` 2026-12-16 |
 | [GoEmail/](GoEmail/) | GotEmail | `1.6.6` | `VERIFIED` 2026-12-16 |
 | [vMix/](vMix/) | vMix | `30.0.0.44` | `VERIFIED` 2026-12-17 |
+| [IDM/](IDM/) | Internet Download Manager | `6.43b20` | `VERIFIED` 2026-12-17 |
 
 - [MacVisor/README.md](MacVisor/README.md) — usage, patches, limits, restore
 - [MacVisor/RESULTS.md](MacVisor/RESULTS.md) — verification output
@@ -34,6 +35,8 @@
 - [GoEmail/RESULTS.md](GoEmail/RESULTS.md) — verification output
 - [vMix/README.md](vMix/README.md) — 40K/Pro 激活绕过、引擎解密与补丁点
 - [vMix/RESULTS.md](vMix/RESULTS.md) — 虚拟机验收记录
+- [IDM/README.md](IDM/README.md) — 启动序列号校验逆向、Windows 注册表写入脚本
+- [IDM/RESULTS.md](IDM/RESULTS.md) — 虚拟机重装与破解验收记录
 
 ## Quick start
 
@@ -58,6 +61,12 @@ python3 patch_macvisor.py --sign-identity -
 ```
 
 VM net failure (`VMNET_FAILURE`): `./fix-network.sh`.
+
+IDM（Windows 11 虚拟机，双击 `crack_idm.bat`；无需管理员权限、无需联网）：
+
+```text
+IDM\crack_idm.bat
+```
 
 ## Layout
 
