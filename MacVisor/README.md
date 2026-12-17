@@ -5,7 +5,7 @@
 ## 文件
 
 - `patch_macvisor.py`：激活/重打补丁脚本
-- `verify.sh`：只读验收（许可、签名、SMAppService 状态、vmnet 守护进程）
+- `verify.sh`：只读验收（许可、签名、LaunchAgent 来源、vmnet 守护进程）
 - `fix-network.sh`：VM 网络恢复（弹 `VMNET_FAILURE` 后运行）
 - `backup/`：原版 `MacVisor`、`MacVisorService`、原始 `licensing.json`、service entitlements、27.2.2 App 备份
 
@@ -33,7 +33,9 @@ python3 patch_macvisor.py --sign-identity -
 
 为此脚本会把三处「只认 Apple 链」的校验一并放开（见下）。代价是：ad-hoc 签名下
 必须关掉 hardened runtime（否则 dyld 因 Sparkle 框架与本进程 Team ID 皆为空而拒
-绝加载），且每次重签后 service 的 LWCR 都要重建——脚本会在签名后重新注册并重启服务。
+绝加载）。service 不再使用 SMAppService 的 `BundleProgram` 相对路径，改由
+`~/Library/LaunchAgents/com.scaleninja.macvisor.service.plist` 用绝对路径启动，
+避免 macOS 27 重启后 launchd 的 `copy_bundle_path` 解析失败。
 
 ## 放开的三处校验（无身份模式）
 
@@ -68,14 +70,14 @@ profile 嵌进 `MacVisor VM.app/Contents/embedded.provisionprofile`，
 3. 重签 thin arm64 主机二进制与 bundle
 4. 把 service/helper 的许可目录重定向到可写状态目录
 5. 伪造 `kind=license / tier=one-time / exp=2100` 的 token
-6. 注册 SMAppService service、停用 AdminHelper、抑制 Setup Assistant
+6. 取消 SMAppService 注册，改用绝对路径 LaunchAgent 启动 service、停用 AdminHelper、抑制 Setup Assistant
 
 ## 结果
 
 当前机器验收通过：
 
 - `macvisor-cli license --json`：`phase=licensed`、`isEntitled=true`、`tier=one-time`、`licenseExpiresAt=2100-01-01`
-- SMAppService：service `enabled(1)`，daemon `0`
+- service：`~/Library/LaunchAgents/com.scaleninja.macvisor.service.plist`（LaunchAgent，绝对路径）；SMAppService service/daemon 均为 `0`（未注册）
 - `codesign --verify --strict`：`valid on disk`、满足 designated requirement
 - App 实际路径为 `/Applications/MacVisor.app`，Dock 显示 `MacVisor`
 
@@ -105,6 +107,7 @@ job `system/com.apple.NetworkSharing`）崩掉后，VM 启动必然失败：
 ## 注意事项
 
 - AdminHelper 故意保持未注册：它的在线判定仍会拿原厂签名换回 `trial`。重新启用 helper 后许可会退回试用。
+- service 故意不注册 SMAppService：提交型 job 只存 app bundle 相对路径，重启后 launchd 解析失败会让界面卡在“正在检查许可证/服务正在启动”。`patch_macvisor.py` 会注销 SMAppService 并安装/加载用户 LaunchAgent；`verify.sh` 会检查 service 确实来自该 LaunchAgent。
 - Helper 停用后，防火墙/DHCP 等少量特权辅助功能不再由 Helper 接管；主服务、网络宿主和 VM 正常。
 - 重签后为 `Unnotarized Developer ID`，Gatekeeper 不影响本机运行。
 - 还原原版：退出 App，运行 `ditto backup/27.2.2 /Applications/MacVisor.app`，再恢复 `backup/licensing.json.orig` 到 `~/Library/Application Support/MacVisor/Licensing/licensing.json`。

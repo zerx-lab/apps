@@ -11,7 +11,9 @@ It:
   4. redirects the service/helper licensing directories to user-writable state
      (the helper's online verdict still has the vendor signature),
   5. writes a long-lived forged one-time token into licensing.json,
-  6. re-registers MacVisor's SMAppService agent, disables the admin helper and
+  6. installs a user LaunchAgent with an absolute program path (SMAppService's
+     relative BundleProgram fails to resolve after reboot on macOS 27),
+     unregisters the SMAppService agent, disables the admin helper and
      restarts the service in account-local licensing mode.
 
 Usage: patch_macvisor.py [--sign-identity ID] [--skip-register] [--skip-token]
@@ -80,7 +82,10 @@ def state_dir(leaf):
 
 SERVICE_STATE_DIR = state_dir("license-root")
 HELPER_STATE_DIR = state_dir("helper-root")
-FALLBACK_AGENT = os.path.expanduser("~/Library/LaunchAgents/com.scaleninja.macvisor.service.plist")
+SERVICE_LABEL = "com.scaleninja.macvisor.service"
+SERVICE_AGENT = os.path.expanduser(
+    f"~/Library/LaunchAgents/{SERVICE_LABEL}.plist"
+)
 
 
 def run(cmd, check=True, capture=False):
@@ -679,27 +684,30 @@ def register_services(sign_id):
     # seal helper into the top app bundle
     codesign_path(APP, sign_id, top_id, top_ent)
     subprocess.run(["xattr", "-cr", APP], check=False)
-    # Let the main app register MacVisorService itself: registering from a
-    # non-main helper produces a LWCR with an empty cdhash list on macOS 27.
+    # Keep the service on a user LaunchAgent with an absolute program path.
+    # SMAppService's submitted job stores the bundle-relative BundleProgram and
+    # after a reboot launchd cannot resolve it (copy_bundle_path error 0x6f),
+    # leaving the GUI stuck on "starting" until it re-registers the service.
+    # The app leaves an already-reachable service alone, so it stays unregistered.
     run([tool, "unregister"], check=False, capture=True)
-    run(["launchctl", "bootout", f"gui/{os.getuid()}/com.scaleninja.macvisor.service"], check=False, capture=True)
+    run(["launchctl", "bootout", f"gui/{os.getuid()}/{SERVICE_LABEL}"], check=False, capture=True)
     subprocess.run(["pkill", "-f", "/Contents/MacOS/MacVisor$"], check=False)
     subprocess.run(["pkill", "-f", "/Contents/Helpers/MacVisorService"], check=False)
     subprocess.run(["pkill", "-f", "/Contents/Helpers/MacVisorNetworkHost"], check=False)
     time.sleep(1)
-    # A manual job makes the service reachable before the app checks it; the
-    # app then re-registers the LaunchAgent through SMAppService.
-    os.makedirs(os.path.dirname(FALLBACK_AGENT), exist_ok=True)
+    os.makedirs(os.path.dirname(SERVICE_AGENT), exist_ok=True)
     agent = {
-        "Label": "com.scaleninja.macvisor.service",
+        "Label": SERVICE_LABEL,
         "ProgramArguments": [APP + "/Contents/Helpers/MacVisorService"],
-        "MachServices": {"com.scaleninja.macvisor.service": True},
+        "MachServices": {SERVICE_LABEL: True},
         "RunAtLoad": True,
         "KeepAlive": {"SuccessfulExit": False},
+        "ProcessType": "Standard",
+        "ThrottleInterval": 5,
     }
-    with open(FALLBACK_AGENT, "wb") as f:
+    with open(SERVICE_AGENT, "wb") as f:
         plistlib.dump(agent, f)
-    run(["launchctl", "bootstrap", "gui/501", FALLBACK_AGENT], check=False, capture=True)
+    run(["launchctl", "bootstrap", f"gui/{os.getuid()}", SERVICE_AGENT], capture=True)
     time.sleep(2)
     # The helper stays unregistered, so the checklist would always reopen.
     run(["defaults", "write", "com.scaleninja.macvisor",
@@ -707,15 +715,28 @@ def register_services(sign_id):
     subprocess.Popen(["open", "-g", APP],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(6)
-    # The helper's online verdict still carries the vendor's trial signature;
-    # leaving its daemon unregistered keeps the account-local forged licence.
-    out = run([tool, "daemon-unregister"], check=False, capture=True)
-    print("daemon registration:\n" + out.stdout + out.stderr)
-    run(["launchctl", "kickstart", "-k", f"gui/{os.getuid()}/com.scaleninja.macvisor.service"],
+    # The app may register its SMAppService agent as it launches, even though
+    # the manual LaunchAgent is already answering.  Unregister both afterwards:
+    # the daemon's online verdict still carries the vendor signature (leaving it
+    # registered breaks the forged licence), and a submitted service job would
+    # bring back the reboot-time BundleProgram resolution failure.
+    out = run([tool, "unregister"], check=False, capture=True)
+    print("SMAppService unregister after app launch:\n" + out.stdout + out.stderr)
+    out = run([tool, "status"], check=False, capture=True)
+    print("SMAppService status after app launch:\n" + out.stdout + out.stderr)
+    if "service: SMAppServiceStatus(rawValue: 0)" not in out.stdout or \
+       "daemon: SMAppServiceStatus(rawValue: 0)" not in out.stdout:
+        raise SystemExit("SMAppService still registered after app launch:\n" +
+                         out.stdout + out.stderr)
+    run(["launchctl", "kickstart", "-k", f"gui/{os.getuid()}/{SERVICE_LABEL}"],
         check=False, capture=True)
     time.sleep(3)
-    out = run([tool, "status"], check=False, capture=True)
-    print("SMAppService after app launch:\n" + out.stdout + out.stderr)
+    job = run(["launchctl", "print", f"gui/{os.getuid()}/{SERVICE_LABEL}"],
+              check=False, capture=True)
+    if job.returncode != 0 or SERVICE_AGENT not in job.stdout:
+        raise SystemExit("service is not running from the user LaunchAgent:\n" +
+                         job.stdout + job.stderr)
+    print("LaunchAgent:", SERVICE_AGENT)
     return tool
 
 
@@ -948,7 +969,7 @@ def main():
             # app launches; the daemon is unregistered by now, so write it last.
             forge_license_token(LICENSING)
             shutil.copy2(LICENSING, os.path.join(HELPER_STATE_DIR, "Licensing", "licensing.json"))
-            run(["launchctl", "kickstart", "-k", f"gui/{os.getuid()}/com.scaleninja.macvisor.service"],
+            run(["launchctl", "kickstart", "-k", f"gui/{os.getuid()}/{SERVICE_LABEL}"],
                 check=False, capture=True)
             time.sleep(2)
         print("launched", APP)
