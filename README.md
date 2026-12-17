@@ -26,11 +26,14 @@
 |---|---|---|---|
 | [MacVisor/](MacVisor/) | MacVisor | `27.2.2` | `VERIFIED` 2026-12-16 |
 | [GoEmail/](GoEmail/) | GotEmail | `1.6.6` | `VERIFIED` 2026-12-16 |
+| [vMix/](vMix/) | vMix | `30.0.0.44` | `VERIFIED` 2026-12-17 |
 
 - [MacVisor/README.md](MacVisor/README.md) — usage, patches, limits, restore
 - [MacVisor/RESULTS.md](MacVisor/RESULTS.md) — verification output
 - [GoEmail/README.md](GoEmail/README.md) — 首次启动付费激活绕过、patch/verify/restore
 - [GoEmail/RESULTS.md](GoEmail/RESULTS.md) — verification output
+- [vMix/README.md](vMix/README.md) — 40K/Pro 激活绕过、引擎解密与补丁点
+- [vMix/RESULTS.md](vMix/RESULTS.md) — 虚拟机验收记录
 
 ## Quick start
 
