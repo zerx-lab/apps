@@ -37,6 +37,7 @@
 - [vMix/RESULTS.md](vMix/RESULTS.md) — 虚拟机验收记录
 - [IDM/README.md](IDM/README.md) — 启动序列号校验逆向、Windows 注册表写入脚本
 - [IDM/RESULTS.md](IDM/RESULTS.md) — 虚拟机重装与破解验收记录
+- [xianyu/README.md](xianyu/README.md) — 闲鱼商品文案、商品图与上架策略（每个软件一个独立目录）
 
 ## Quick start
 
